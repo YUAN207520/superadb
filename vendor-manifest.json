@@ -171,24 +171,24 @@
       "role": "周立功 ZLG CAN 驱动库（可选能力，缺失时仅 ZLG 厂商不可用）",
       "version": "随 rust-can zlg-lib 分支",
       "version_source": "未在文件内自报版本，需人工记录",
-      "source": "rust-can 仓库 zlg-lib 分支",
+      "source": "https://github.com/jesses2025smith/rust-can/tree/zlg-lib/library（需自行下载，不在本仓库内）",
       "obtained_at": "2026-11-22",
       "size": 313344,
       "sha256": "f92247cc12f34b09abf39e38466f969948d12b8d30cd38efd4f2d684eed42f3c",
       "required": false,
-      "update_hint": "与 library/bitrate.cfg.yaml 同批获取；升级 zlgcan pip 包时留意 ABI 兼容"
+      "update_hint": "本机需手动获取：git clone --depth 1 --branch zlg-lib https://github.com/jesses2025smith/rust-can.git，取其 library/ 目录；与 bitrate.cfg.yaml 同批获取；升级 zlgcan pip 包时留意 ABI 兼容"
     },
     {
       "path": "library/bitrate.cfg.yaml",
       "role": "周立功 ZLG 波特率配置表（zlgcan.dll 同目录依赖）",
       "version": "随 rust-can zlg-lib 分支",
       "version_source": "未自报版本",
-      "source": "rust-can 仓库 zlg-lib 分支",
+      "source": "https://github.com/jesses2025smith/rust-can/tree/zlg-lib/library（需自行下载，不在本仓库内）",
       "obtained_at": "2026-11-22",
       "size": 1507,
       "sha256": "9cfaf7b36efde431d381fd19d034a5b211dbbed6a7314b0bbcd120080ba379b9",
       "required": false,
-      "update_hint": "必须与 zlgcan.dll 同批更新"
+      "update_hint": "本机需手动获取，必须与 zlgcan.dll 同批更新"
     },
     {
       "path": "_mpvdev/libmpv-2.dll",

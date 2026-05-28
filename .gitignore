@@ -71,9 +71,12 @@ _q.txt
 .idea/
 *.swp
 
+# ---- 周立功 ZLG CAN 驱动库（体积大 + 第三方许可不明，不入库）----
+# 需用户自行从 rust-can 仓库 zlg-lib 分支获取，详见 README「可选：周立功 CAN 支持」。
+# 缺失时程序照常启动，仅 ZLG 厂商不可用。
+library/
+
 # ---- 说明：以下内容**刻意入库**，勿加入忽略 ----
-# library/            ZLG CAN 驱动库（zlgcan.dll + bitrate.cfg.yaml + 头文件）
-#                     缺失会导致 ZLG 厂商功能不可用
 # vendor/*.jar        scrcpy-server，投屏必需
 # adb.exe / scrcpy.exe / *.dll 根目录运行时依赖
 # _jar/classes.dex    相关构建产物

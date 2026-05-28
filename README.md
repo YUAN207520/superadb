@@ -39,19 +39,36 @@ pip install -e ".[dev]"
 
 CAN 诊断页支持同星（TOSUN）与周立功（ZLG）两家硬件，在「连接设置」里切换厂商。周立功是可选能力，未配置时程序照常启动，仅该厂商不可选。
 
-1. 安装 Python 依赖：`pip install -e ".[zlg]"`（或 `pip install zlgcan python-can`）
-2. 准备 `library` 目录：`zlgcan` 需要同目录下同时有 `zlgcan.dll` 与 `bitrate.cfg.yaml`。
+> **驱动库不随本仓库分发**。`zlgcan.dll` 等驱动文件版权归周立功所有，
+> 本仓库不包含其再分发授权，因此需要你自行从上游获取。
 
-   PyPI 的 wheel 里**不含**这两项，需从 rust-can 仓库的 `zlg-lib` 分支获取，放到项目根的 `library/`：
+1. 安装 Python 依赖：`pip install -e ".[zlg]"`（或 `pip install zlgcan python-can`）
+
+2. 获取 `library` 驱动目录。PyPI 的 wheel 里**不含**驱动文件，需从
+   [rust-can](https://github.com/jesses2025smith/rust-can) 仓库的
+   [`zlg-lib`](https://github.com/jesses2025smith/rust-can/tree/zlg-lib) 分支下载：
+
+   ```bash
+   git clone --depth 1 --branch zlg-lib https://github.com/jesses2025smith/rust-can.git
+   cp -r rust-can/library ./library
+   ```
+
+   也可直接从该分支下载 `library/` 目录后解压到项目根，最终布局为：
 
    ```
    library/
-     ├── zlgcan.dll
      ├── bitrate.cfg.yaml
-     └── kerneldlls/...
+     ├── windows/
+     │   └── x86_64/
+     │       ├── zlgcan.dll
+     │       └── kerneldlls/...
+     └── linux/            （Windows 上可整目录删除，打包时也会跳过）
    ```
 
-3. 也可用环境变量 `SUPERADB_ZLGCAN_LIBRARY` 指向已有的驱动目录。
+3. 或用环境变量 `SUPERADB_ZLGCAN_LIBRARY` 指向已有的驱动目录，无需放进项目。
+
+4. 校验是否配置成功：`python scripts/ci.py --check-binaries`，
+   已放置时该条目会显示哈希匹配，未放置时提示「跳过可选文件」。
 
 支持的型号：USBCANFD-100U / 200U / 400U / 800U / MINI，以及经典 CAN 的 USBCAN-2E-U。型号在弹窗的「设备」下拉里选择，通道数由型号自动决定（无需探测）。
 
@@ -286,7 +303,8 @@ libmpv、FFmpeg DLL、zlgcan、scrcpy-server jar 等）的版本、来源、
 4. 跑 `python scripts/ci.py --check-binaries` 确认
 
 清单里 `required: false` 的条目（`_mpvdev/libmpv-2.dll`、`library/` 下的
-ZLG 驱动）属于可选能力，本机缺失时校验只跳过不报错。
+ZLG 驱动）属于可选能力，本机缺失时校验只跳过不报错。这两项都**不入库**，
+需自行获取，获取方式见上文对应章节。
 
 ## 目录结构
 
@@ -316,10 +334,14 @@ _mpvdev/                   libmpv 运行时 DLL（本地放置，不入库）
 
 - `dist/`、`build/` 为 PyInstaller 打包产物，不入库。
 - `vendor/*.jar` 启动时会做 sha256 校验，替换 jar 需同步更新 `scrcpy_service.JAR_SHA256`。
+- `library/`（周立功 CAN 驱动）不入库，需自行从上游获取，见「可选：周立功（ZLG）CAN 支持」。
 
 ## 开源协议
 
-本项目采用 [MIT License](LICENSE) 发布。
+本项目代码采用 [MIT License](LICENSE) 发布。
 
-仓库内 `adb.exe`、`scrcpy.exe`、`library/` 下的 CAN 驱动等第三方二进制分别归属各自版权方，
-分发与使用受其原始许可约束，详见 `vendor-manifest.json`。
+仓库内 `adb.exe`、`scrcpy.exe`、`vendor/` 下的 scrcpy-server 等第三方二进制
+分别归属各自版权方，分发与使用受其原始许可约束，详见 `vendor-manifest.json`。
+
+周立功 CAN 驱动（`zlgcan.dll` 及 `library/` 目录）**不在本仓库内**，版权归
+广州周立功单片机科技有限公司所有，需由使用者自行获取，本项目不提供再分发。
