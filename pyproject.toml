@@ -20,10 +20,6 @@ classifiers = [
     "Topic :: Software Development :: Testing",
 ]
 
-[project.urls]
-Homepage = "https://github.com/YUAN207520/superadb"
-Repository = "https://github.com/YUAN207520/superadb"
-Issues = "https://github.com/YUAN207520/superadb/issues"
 # 3.13 是唯一验证过的运行时（全量 570 项测试 + 打包实测）。
 # 不再支持 3.9/3.10：周立功 zlgcan 0.3.0 的 win_amd64 wheel 只有
 # cp310/cp311/cp312/cp313/cp314，真正的实现是 Rust 扩展
@@ -40,6 +36,11 @@ dependencies = [
     "py7zr>=1.0,<2",
     "av>=14.0,<16",
 ]
+
+[project.urls]
+Homepage = "https://github.com/YUAN207520/superadb"
+Repository = "https://github.com/YUAN207520/superadb"
+Issues = "https://github.com/YUAN207520/superadb/issues"
 
 [project.optional-dependencies]
 # 硬解投屏：python-mpv 需配合 _mpvdev/libmpv-2.dll 使用，缺失时自动回退 PyAV
