@@ -19,6 +19,26 @@ import sys
 # 项目根：本文件位于 <root>/build_common.py
 PROJ = os.path.dirname(os.path.abspath(__file__))
 
+# ---------------- 可选能力开关 ----------------
+
+def without_zlg() -> bool:
+    """SUPERADB_WITHOUT_ZLG=1 时构建「不含周立功支持」的发行版
+
+    用途：对外发布的分发包不携带 ZLG 驱动（版权归周立功，仓库不具备
+    再分发授权）。该开关同时做三件事：
+      1. 不收集 library/ 驱动目录（zlg_library_datas 返回空）
+      2. 不打包 zlgcan / zlgcan_driver / python-can 三个依赖
+      3. 写入标记文件 _no_zlg，运行期据此从厂商下拉中隐藏 ZLG
+    注意必须与运行期标记一致，否则会出现「下拉可选但导入失败」的落差。
+    """
+    return os.environ.get('SUPERADB_WITHOUT_ZLG') == '1'
+
+
+# 运行期标记：产物根目录下存在该文件即视为「无周立功构建」。
+# 用文件而非编译期常量，是为了让同一份代码既能构建带 ZLG 的包也能
+# 构建不带 ZLG 的包，无需改源码。
+NO_ZLG_MARKER = '_no_zlg'
+
 # ---------------- 基础数据文件 ----------------
 
 def base_datas():
@@ -53,7 +73,24 @@ def base_datas():
     if os.environ.get('SUPERADB_BUNDLE_MPV') == '1':
         datas.append(
             (os.path.join(PROJ, '_mpvdev', 'libmpv-2.dll'), '_mpvdev'))
+    if without_zlg():
+        # 空文件，仅作为运行期「本包不含 ZLG」的标记
+        datas.append((os.path.join(PROJ, 'build', NO_ZLG_MARKER),
+                      '.'))
     return datas
+
+
+def _make_no_zlg_marker():
+    """生成标记文件供 base_datas() 打包
+
+    PyInstaller 要求 datas 源文件在构建时已存在，故在 Analysis 之前
+    写入 build/ 目录（build/ 是 PyInstaller 自身的中间产物目录，不入库）。
+    """
+    path = os.path.join(PROJ, 'build', NO_ZLG_MARKER)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write('本包不含周立功（ZLG）CAN 支持\n')
+    return path
 
 
 def zlg_library_datas():
@@ -83,11 +120,20 @@ def zlg_library_datas():
 
 
 def all_datas():
-    """完整 datas 列表 = 基础资源 + ZLG 驱动"""
+    """完整 datas 列表 = 基础资源 + ZLG 驱动
+
+    「无周立功构建」下不收集 library/，并确保标记文件已生成。
+    """
+    if without_zlg():
+        _make_no_zlg_marker()
+        return base_datas()
     return base_datas() + zlg_library_datas()
 
 
 # ---------------- 模块收集 ----------------
+
+# 周立功 CAN 依赖：无周立功构建时从 hiddenimports 移除并加入 excludes
+_ZLG_MODULES = ['zlgcan', 'zlgcan_driver', 'can']
 
 # 静态分析容易漏掉的动态导入（try/except 内 import、.pyd 扩展）
 HIDDEN_IMPORTS = [
@@ -102,6 +148,13 @@ HIDDEN_IMPORTS = [
     'zlgcan_driver',
     'can',
 ]
+
+# 无周立功构建：把 ZLG 依赖从 hiddenimports 摘掉，并强制排除。
+# 必须在这里就地修改而非新增 getter，因为两个 spec 都是薄壳、只引用
+# BC.HIDDEN_IMPORTS / BC.EXCLUDES 这两个常量（tests/test_packaging.py
+# 对此有断言）。就地修改能保证快照测试与真实构建行为一致。
+if without_zlg():
+    HIDDEN_IMPORTS = [m for m in HIDDEN_IMPORTS if m not in _ZLG_MODULES]
 
 # 明确排除的模块。注意 excludes 只作用于 Python 模块，Qt 二进制需在
 # _prune_qt_binaries 里另行过滤。
@@ -129,6 +182,9 @@ EXCLUDES = [
     # 其他未用
     'tkinter', 'unittest', 'pydoc_data',
 ]
+
+if without_zlg():
+    EXCLUDES.extend(_ZLG_MODULES)
 
 
 # ---------------- Qt 二进制剪枝 ----------------

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "superadb"
-version = "1.0.0"
+version = "1.1.0"
 description = "车机测试工具箱：ADB 指令执行、Monkey 测试、串口终端、投屏与诊断"
 readme = "README.md"
 license = { file = "LICENSE" }

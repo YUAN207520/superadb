@@ -5,7 +5,7 @@
 
 # 应用版本：设置页「关于」与日志启动行使用。
 # 改动功能集合时同步更新，便于用户报障时确认版本。
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
 
 def mask_serial(serial, keep: int = 2) -> str:

@@ -4,7 +4,26 @@
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [未发布]
+## [1.1.0] - 2026-12-14
+
+### 变更（发行包不再内置周立功 ZLG 驱动）
+
+- **`library/` 驱动目录移出仓库**：`zlgcan.dll` 等文件版权归周立功所有，
+  本项目不具备再分发授权。仓库不再跟踪该目录，`.gitignore` 增加
+  `library/` 规则；README「可选：周立功（ZLG）CAN 支持」给出从
+  rust-can 仓库 `zlg-lib` 分支自行获取的完整命令与目标目录布局，
+  `vendor-manifest.json` 两个条目的 `source` 改为明确 URL 并注明
+  「需自行下载，不在本仓库内」
+- **新增构建开关 `SUPERADB_WITHOUT_ZLG=1`**：产出「不含周立功支持」的
+  发行版。开关同时保证三件事——不收集 `library/`、把 `zlgcan` /
+  `zlgcan_driver` / `can` 从 hiddenimports 移除并加入 excludes（防止
+  构建机装了这些包时被静态分析收进产物）、在产物内写入 `_no_zlg`
+  标记文件
+- **运行期按标记隐藏厂商**：`can_service_factory` 检测到 `_no_zlg`
+  标记时不注册 ZLG 厂商，CAN 配置弹窗的厂商下拉只剩「同星 TOSUN」。
+  旧配置里残留 `vendor="zlg"` 时按未知厂商回落 `tosun` 并记 warning，
+  不会启动失败
+- 本案 1.1.0 发行包即为无周立功构建（体积 426MB → 310MB）
 
 ### 新增（ADB 截图成功后自动写入系统剪贴板）
 

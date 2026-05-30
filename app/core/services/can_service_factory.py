@@ -30,6 +30,31 @@ VENDOR_LABELS = {
     "zlg": "周立功 ZLG",
 }
 
+# 对外发布的分发包不含周立功驱动（版权归周立功，无法再分发），
+# 构建时以空文件 _no_zlg 标记。存在该标记即从厂商列表中移除 zlg，
+# 避免用户选中后才发现「导入 zlgcan 失败」。
+_NO_ZLG_MARKER = "_no_zlg"
+
+
+def _is_zlg_bundled_out() -> bool:
+    """本包是否为「不含周立功」构建
+
+    标记文件在 onedir 下位于 _internal/，onefile 下位于解压的
+    _MEIPASS；两处都查，源码运行时都不存在（返回 False，行为不变）。
+    """
+    import os
+    import sys
+
+    candidates = []
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        candidates.append(meipass)
+    if getattr(sys, "frozen", False):
+        candidates.append(os.path.dirname(os.path.abspath(sys.executable)))
+    return any(
+        os.path.isfile(os.path.join(d, _NO_ZLG_MARKER)) for d in candidates
+    )
+
 
 def _register_defaults():
     """延迟注册：避免模块导入时就加载 ctypes/DLL 相关模块"""
@@ -37,8 +62,10 @@ def _register_defaults():
     if _VENDORS:
         return
     from .tosun_can_service import TosunCanService
-    from .zlg_can_service import ZlgCanService
-    _VENDORS = {"tosun": TosunCanService, "zlg": ZlgCanService}
+    _VENDORS = {"tosun": TosunCanService}
+    if not _is_zlg_bundled_out():
+        from .zlg_can_service import ZlgCanService
+        _VENDORS["zlg"] = ZlgCanService
 
 
 def available_vendors() -> list[str]:

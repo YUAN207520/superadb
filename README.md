@@ -4,6 +4,9 @@
 
 [功能](#功能) · [环境要求](#环境要求) · [安装](#安装) · [运行](#运行) · [CLI](#命令行模式cli) · [协议](#开源协议)
 
+[**⬇ 下载最新版本**](https://github.com/YUAN207520/superadb/releases/latest) ·
+发布包为免安装绿色版，解压即用（无需 Python 环境）。
+
 > 主要目标平台 Windows 10 / 11。串口、注册表自启、系统托盘等能力依赖 Windows 原生接口。
 
 ## 功能
@@ -74,10 +77,47 @@ CAN 诊断页支持同星（TOSUN）与周立功（ZLG）两家硬件，在「�
 
 打包时若项目根存在 `library/` 目录，会自动一并打进去；不存在则跳过。
 
+> **发布版不含周立功支持**。Releases 页的发行包以
+> `SUPERADB_WITHOUT_ZLG=1` 构建（见「打包」），厂商下拉只有同星 TOSUN。
+> 需要 ZLG 请按上一节自行获取驱动并从源码运行，或按「打包」章节
+> 不带该开关自行构建。
+
 ## 运行
 
 ```bash
 python main.py
+```
+
+## 打包
+
+产物用 PyInstaller 构建，打包内容集中在 `build_common.py`（唯一事实来源），
+两个 spec 只是薄壳：
+
+```bash
+# 单目录版（启动快，便于排障/换 adb）
+python -m PyInstaller superadb_onedir.spec --noconfirm
+
+# 单文件版（单 exe 分发，启动稍慢）
+python -m PyInstaller superadb_onefile.spec --noconfirm
+```
+
+**构建无周立功支持的发行包**（本项目对外发布采用的方式）：
+
+```bash
+set SUPERADB_WITHOUT_ZLG=1
+python -m PyInstaller superadb_onedir.spec --noconfirm
+```
+
+该开关做三件事：不收集 `library/`、把 `zlgcan`/`zlgcan_driver`/`can`
+从 hiddenimports 移除并加入 excludes、在产物内写入 `_no_zlg` 标记。
+运行期检测到标记就不注册 ZLG 厂商，CAN 配置弹窗的厂商下拉只剩
+「同星 TOSUN」。
+
+带硬解投屏（体积增加约 120MB）：
+
+```bash
+set SUPERADB_BUNDLE_MPV=1
+python -m PyInstaller superadb_onedir.spec --noconfirm
 ```
 
 ## 测试
