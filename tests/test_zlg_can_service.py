@@ -70,6 +70,30 @@ class _FakeZlgcan:
     ZCanBus = _FakeBus
 
 
+class _FakeCanMessage:
+    """模拟 can.Message（只保留服务构造时用到的字段 + 参数校验）"""
+
+    def __init__(self, arbitration_id=0, data=b"", is_extended_id=False,
+                 is_fd=False, channel=None, check=False):
+        if check and is_fd is False and len(data) > 8:
+            raise ValueError("经典 CAN 帧长度不得超过 8 字节")
+        self.arbitration_id = arbitration_id
+        self.data = bytes(data)
+        self.is_extended_id = is_extended_id
+        self.is_fd = is_fd
+        self.channel = channel
+
+
+class _FakeCanModule:
+    """模拟 python-can 模块（_transmit_locked 只用到 can.Message）
+
+    真机/CI 都不一定装了 python-can（它只随 zlg 可选依赖安装），
+    因此测试必须自带假模块，否则「发送」用例会在 import 处失败。
+    """
+
+    Message = _FakeCanMessage
+
+
 def _make_library(root):
     """按 zlgcan Rust 驱动要求的布局造一个假 library 根目录
 
@@ -101,12 +125,15 @@ def _make_library(root):
 
 
 def _install_fake(monkeypatch, tmp_path):
-    """注入假 zlgcan 与假的 library 目录"""
+    """注入假 zlgcan、假 python-can 与假的 library 目录"""
     fake = _FakeZlgcan()
     _FakeBus.instances.clear()
     monkeypatch.setattr(
         "app.core.services.zlg_can_service.ZlgCanService._load_driver",
         lambda self: setattr(self, "_zlgcan", fake))
+    # _transmit_locked 里 `import can` 取的是 sys.modules，注入假模块即可
+    # 让发送用例不依赖宿主是否装了 python-can（CI 只装 dev 依赖，未装 zlg）
+    monkeypatch.setitem(sys.modules, "can", _FakeCanModule())
     # library 必须是 Rust 驱动要求的布局（见 _is_valid_library），
     # 否则 _open_hardware 会先报「未找到 library 目录」
     libdir = _make_library(tmp_path / "library")

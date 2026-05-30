@@ -228,6 +228,10 @@ def _run_cli_raw(args, timeout=60):
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     env = os.environ.copy()
     env.pop("PYTHONIOENCODING", None)
+    # 强制子进程按 GBK 解释 stdio（等同中文 Windows 控制台 cp936）。
+    # 不设这个环境变量时，宿主区域决定默认编码：CI 的 en-US runner
+    # 会是 UTF-8/ascii，中文原样输出，测试就失去「GBK 无法编码」这个前提。
+    env["PYTHONIOENCODING"] = "gbk"
     return subprocess.run(
         [sys.executable, "-m", "app.cli"] + args,
         cwd=root, capture_output=True, timeout=timeout, env=env)

@@ -46,7 +46,7 @@ class TestPriority:
         readonly_root = tmp_path / "ro"
         readonly_root.mkdir()
         blocker = readonly_root / P.DATA_DIR_NAME
-        blocker.write_text("占位，阻止创建同名目录")
+        blocker.write_text("占位，阻止创建同名目录", encoding="utf-8")
         monkeypatch.setattr(P, "program_dir", lambda: str(readonly_root))
         monkeypatch.delenv("SUPERADB_DATA", raising=False)
         monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
@@ -58,7 +58,7 @@ class TestPriority:
             self, portable_root, tmp_path, monkeypatch):
         """指定的目录不可写 → 记错误但不阻断，继续走后续优先级"""
         blocker = tmp_path / "blocked"
-        blocker.write_text("占位文件，无法当目录用")
+        blocker.write_text("占位文件，无法当目录用", encoding="utf-8")
         monkeypatch.setenv("SUPERADB_DATA", str(blocker))
         d = P.data_dir()
         assert d != str(blocker)
