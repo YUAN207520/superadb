@@ -49,6 +49,8 @@ _*.ps1
 _*.txt
 _*.bat
 _*.json
+_*.md
+_*.log
 _shot_*.png
 _chk.*
 _v*.txt
