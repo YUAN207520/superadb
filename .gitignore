@@ -48,6 +48,7 @@ data/
 _*.ps1
 _*.txt
 _*.bat
+_*.json
 _shot_*.png
 _chk.*
 _v*.txt
