@@ -1,0 +1,142 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "superadb"
+version = "1.0.0"
+description = "车机测试工具箱：ADB 指令执行、Monkey 测试、串口终端、投屏与诊断"
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [{ name = "Zheng Zhongping" }]
+keywords = ["adb", "android", "monkey", "uds", "can", "scrcpy", "pyside6"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Win32 (MS Windows)",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Testing",
+]
+
+[project.urls]
+Homepage = "https://github.com/YUAN207520/superadb"
+Repository = "https://github.com/YUAN207520/superadb"
+Issues = "https://github.com/YUAN207520/superadb/issues"
+# 3.13 是唯一验证过的运行时（全量 570 项测试 + 打包实测）。
+# 不再支持 3.9/3.10：周立功 zlgcan 0.3.0 的 win_amd64 wheel 只有
+# cp310/cp311/cp312/cp313/cp314，真正的实现是 Rust 扩展
+# zlgcan_driver.cpXXX-win_amd64.pyd —— 文件名里的 cp 标签是 CPython
+# ABI 硬约束，不能改名绕过，3.9 上必然 ModuleNotFoundError。
+requires-python = ">=3.13"
+
+# 运行时依赖：锁定上限，避免上游破坏性升级（如 PySide6 大版本 API 变更）
+dependencies = [
+    "PySide6>=6.5,<7",
+    "pyserial>=3.5,<4",
+    "Pillow>=9.0,<11",
+    "openpyxl>=3.1,<4",
+    "py7zr>=1.0,<2",
+    "av>=14.0,<16",
+]
+
+[project.optional-dependencies]
+# 硬解投屏：python-mpv 需配合 _mpvdev/libmpv-2.dll 使用，缺失时自动回退 PyAV
+mpv = ["python-mpv>=1.0,<2"]
+# 智能 Monkey（界面感知事件注入）：uiautomator2 在设备端跑 u2.jar
+# （app_process，无需安装 APK/无需 root），客户端通过 adb forward 走 HTTP。
+# 未安装时智能模式自动回退到经典盲发 monkey，不影响主流程。
+# 注意：uiautomator2 依赖 adbutils/click/lxml/requests/retry2，
+# 车机 ROM 可能禁用 Accessibility 导致启动失败（已有回退与可见告警）。
+smart = ["uiautomator2>=3.7,<4"]
+# 周立功 CAN 支持：zlgcan 是 Rust 扩展（win_amd64 最低 cp310，本项目跑在
+# cp313）。未安装时程序照常启动，只是 CAN 配置弹窗里选 ZLG 会提示"未找到
+# 周立功型号表"。另需 zlgcan 的 library 目录（含 zlgcan.dll 与
+# bitrate.cfg.yaml），不在 wheel 内，需从 rust-can 仓库 zlg-lib 分支获取
+# 后放到项目根 library/，打包时随 spec 一起分发。
+zlg = ["zlgcan>=0.3.0", "python-can>=4.0,<5"]
+# 开发/测试依赖：与生产依赖分离，pytest 不再混入运行时 requirements
+dev = [
+    "pytest>=7.0,<9",
+    "pytest-qt>=4.2,<5",
+    "ruff>=0.14",
+    # 测试环境装上智能 monkey 依赖，确保相关用例真实执行而非跳过
+    "uiautomator2>=3.7,<4",
+]
+
+[project.scripts]
+superadb = "app.main:main"
+
+[tool.setuptools]
+# 仅打包应用代码；tests/、vendor/、_mpvdev/、dist/ 不进入分发包
+packages = [
+    "app",
+    "app.core",
+    "app.core.models",
+    "app.core.services",
+    "app.infrastructure",
+    "app.infrastructure.system",
+    "app.presentation",
+    "app.presentation.controllers",
+    "app.presentation.views",
+    "app.presentation.widgets",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# QApplication 以 offscreen 平台运行（conftest.qt_app 也会兜底设置），
+# 保证无显示环境下测试可跑
+addopts = "-q --strict-markers"
+filterwarnings = [
+    "ignore::DeprecationWarning",
+]
+# --strict-markers 下未注册的 marker 会报错，硬件相关测试必须显式注册
+markers = [
+    "hardware: 需要真实设备（ADB / 串口 / CAN 适配器）的测试，默认跳过",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+exclude = ["dist*", "build*", "_dev", "vendor", "library"]
+
+[tool.ruff.lint]
+# E/F/W 是基础正确性；I 排序 import；UP 现代化语法；B 常见陷阱；SIM 可简化；RUF ruff 自有规则
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+# E501 行长由 formatter 处理，不在此处按字符数报错
+# RUF001/002/003 把中文全角标点判为「有歧义字符」，本项目中文注释/文案量大，
+# 该规则只会产生上万条噪音，没有实际价值
+#
+# 以下规则在本项目里判定为「可接受的既有风格」，门禁不拦（否则 217 条噪音
+# 会淹没真正的回归）。逐条说明为什么：
+#   SIM105 try/except/pass → contextlib.suppress：本项目的清理路径（kill 进程、
+#          关管道、删临时文件）刻意用 try/except/pass 表达「失败不影响主流程」，
+#          改成 suppress 只是换个写法，可读性对中文注释项目反而下降。
+#   RUF059 解包变量未使用：`a, b = f()` 只用一个很常见，加下划线会让代码更吵。
+#   SIM102/SIM108/SIM103/SIM110/SIM115/SIM117 简化建议：纯风格，与行为无关。
+#   RUF005 集合拼接：`[a] + b` 比 `[*a, *b]` 更直观，本项目统一用前者。
+#   RUF012 可变类默认值：项目里的类属性都是只读配置表，不会被就地修改。
+#   RUF013 隐式 Optional：存量标注风格，补全工作量大且对运行无影响。
+#   RUF015 取首元素：`[x for x in y][0]` 与 `next(...)` 在几处有意为之（要列表的
+#          即时求值语义），不值得为此增加生成器异常路径。
+#   UP031 printf 格式化：存量写法，涉及面广，与功能无关。
+#   B023 循环变量闭包：已人工核对，几处都是立即求值的 lambda（循环体内调用）。
+#   B905 zip 无 strict：Python 3.13 下调用方长度已知，不会静默截断。
+#   B011 assert False：测试里刻意用 assert False 做「必然失败」分支标记。
+#   E731/E741：存量命名习惯（如 `l` 表示 line），不影响正确性。
+# 真正确性问题（F401/F841/B904/E402 等）必须修，不在 ignore 里。
+ignore = [
+    "E501", "RUF001", "RUF002", "RUF003",
+    "SIM105", "RUF059", "SIM102", "SIM108", "SIM103", "SIM110", "SIM115",
+    "SIM117", "RUF005", "RUF012", "RUF013", "RUF015", "UP031", "B023",
+    "B905", "B011", "E731", "E741",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# E402 模块级 import 不在文件顶部：这两处是刻意的启动顺序设计——
+# app/main.py 必须先完成 paths/环境变量初始化再导入业务模块，
+# main_controller.py 在类内做延迟导入以避免 Qt 依赖环。
+# 改为顶部导入会导致读错数据目录或循环导入。
+"app/main.py" = ["E402"]
+"app/presentation/controllers/main_controller.py" = ["E402"]

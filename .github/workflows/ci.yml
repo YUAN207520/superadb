@@ -1,0 +1,63 @@
+name: CI
+
+# 触发：推送与 PR 都跑。不做路径过滤——本项目改动常在「服务 + 面板 + 测试」
+# 之间散落，按路径跳过容易漏检；全量测试在 3 分钟内完成，成本可接受。
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+# 同一分支连续推送时取消上一次运行，避免排队浪费
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-gate:
+    name: 静态检查 + 测试 + 二进制清单
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 配置 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: 安装依赖
+        # 只装测试必需的依赖：不装 zlg（Windows-only Rust 扩展，CI 上
+        # 无 CAN 硬件，测试默认跳过）与 mpv（可选硬解路径）。
+        # vendor jar / adb.exe 等二进制已在仓库内，无需额外下载。
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      - name: ruff 静态检查
+        # 与本地 scripts/ci.py 的 lint 步骤保持一致
+        run: python -m ruff check app tests scripts
+
+      - name: 二进制供应商清单校验
+        # 单独一 step 便于在 PR 里一眼看出是「清单不一致」而非「测试挂了」
+        run: python scripts/ci.py --check-binaries
+
+      - name: pytest 全量
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m pytest tests -q
+
+      - name: 上传失败日志
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-failure-logs
+          if-no-files-found: ignore
+          path: |
+            **/pytest-*.log
+            data/crash/*.log
+            _app.log

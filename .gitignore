@@ -1,0 +1,78 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# ---- 虚拟环境 ----
+venv/
+.venv/
+env/
+
+# ---- 构建产物（可再生成，不进版本库）----
+build/
+build_old/
+build_verify/
+build_helper32/
+dist/
+dist_old/
+dist_verify/
+dist_helper32/
+*.spec.bak
+
+# ---- 可选的大二进制（体积大，另行分发）----
+# 注意：libmpv 是硬解投屏的可选依赖，缺失时自动回退 PyAV 软解，
+# 故不入库（115 MB）。PySide6/ffmpeg 等必需依赖由 pip 安装。
+_mpvdev/
+_dev/
+
+# ---- 冗余压缩包（内容已由 vendor/*.jar 与根目录 scrcpy.exe 提供）----
+vendor/*.zip
+
+# ---- 运行时生成的日志与临时文件 ----
+_app.log
+_app.log.*
+_err.txt
+_check.log
+串口日志/
+*.log
+
+# ---- 便携模式运行时数据目录 ----
+# 便携模式下配置/用例库/日志落在 <程序目录>/data，属于用户数据，
+# 不进版本库（每次分发打包时由打包脚本自行决定不带旧数据）
+data/
+
+# ---- 本机临时调试文件（下划线前缀的脚本/输出）----
+_*.ps1
+_*.txt
+_*.bat
+_shot_*.png
+_chk.*
+_v*.txt
+_fix*.txt
+_enc.txt
+_er.txt
+_cut.txt
+_real.txt
+_q.txt
+
+# ---- AI 助手工作目录（含个人环境路径，不入库）----
+.codechat/
+.claude/
+
+# ---- 类型检查缓存 ----
+.mypy_cache/
+
+# ---- IDE ----
+.vscode/
+.idea/
+*.swp
+
+# ---- 说明：以下内容**刻意入库**，勿加入忽略 ----
+# library/            ZLG CAN 驱动库（zlgcan.dll + bitrate.cfg.yaml + 头文件）
+#                     缺失会导致 ZLG 厂商功能不可用
+# vendor/*.jar        scrcpy-server，投屏必需
+# adb.exe / scrcpy.exe / *.dll 根目录运行时依赖
+# _jar/classes.dex    相关构建产物

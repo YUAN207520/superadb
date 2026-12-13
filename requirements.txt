@@ -1,0 +1,34 @@
+# 依赖唯一真实来源是 pyproject.toml。
+# 本文件仅供不支持 PEP 621 的旧工具使用，内容由 pyproject.toml 派生。
+#
+# 推荐安装方式（二者等价，推荐前者，能一次装齐可选依赖）：
+#   pip install -e ".[dev,mpv,zlg]"
+#   pip install -r requirements.txt
+#
+# 注意：不要在这里单独改版本约束——改了也不会影响
+# `pip install -e .` 的解析结果，只会制造两套不一致的声明。
+#
+# Python 版本要求 >= 3.13：周立功 zlgcan 0.3.0 的 win_amd64 wheel 只有
+# cp310+ 标签，其 Rust 扩展 zlgcan_driver.cpXXX-win_amd64.pyd 的 cp 标签
+# 是 CPython ABI 硬约束，3.9/3.10 上无法加载。
+
+# 运行时（与 pyproject.toml [project.dependencies] 一致）
+PySide6>=6.5,<7
+pyserial>=3.5,<4
+Pillow>=9.0,<11
+openpyxl>=3.1,<4
+py7zr>=1.0,<2
+av>=14.0,<16
+
+# 可选：硬解投屏（需配合 _mpvdev/libmpv-2.dll，缺失时自动回退 PyAV）
+python-mpv>=1.0,<2
+
+# 可选：周立功 CAN（zlgcan 是 Rust 扩展，需 cp310+；另需 library 目录含
+# zlgcan.dll + bitrate.cfg.yaml。未安装时程序正常启动，仅 ZLG 厂商不可用）
+zlgcan>=0.3.0
+python-can>=4.0,<5
+
+# 开发/测试（与 pyproject.toml [project.optional-dependencies.dev] 一致）
+pytest>=7.0,<9
+pytest-qt>=4.2,<5
+ruff>=0.14
